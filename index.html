@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="theme-color" content="#ff3333"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="MissionOS"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+<title>MissionOS</title>
+<style>
+:root{--red:#ff3333;--red2:#ff6600;--green:#22c55e;--amber:#f59e0b;--blue:#6366f1;--bg:#08080f;--bg2:#0f0f1a;--bg3:#14141f;--border:#1e1e30;--text:#e8e8f0;--muted:#555570}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html{height:100%;background:var(--bg)}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+.app{max-width:430px;margin:0 auto;padding:0 0 88px;min-height:100vh}
+.page{display:none}.page.active{display:block}
+
+/* SPLASH */
+.splash{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;transition:opacity 0.5s}
+.splash.hide{opacity:0;pointer-events:none}
+.splash-logo{width:100px;height:100px;margin-bottom:24px;animation:logoIn 0.6s cubic-bezier(0.34,1.56,0.64,1)}
+@keyframes logoIn{from{transform:scale(0.3) rotate(-20deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+.splash-title{font-size:32px;font-weight:900;color:var(--red);letter-spacing:4px;text-transform:uppercase}
+.splash-sub{font-size:12px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-top:6px}
+.splash-bar{width:200px;height:3px;background:var(--border);border-radius:2px;margin-top:32px;overflow:hidden}
+.splash-fill{height:100%;background:linear-gradient(90deg,var(--red),var(--red2));border-radius:2px;animation:loadBar 1.2s ease forwards}
+@keyframes loadBar{from{width:0}to{width:100%}}
+
+/* HEADER */
+.header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 12px;background:var(--bg);position:sticky;top:0;z-index:100;border-bottom:1px solid var(--border)}
+.header-brand{display:flex;align-items:center;gap:10px}
+.header-logo{width:36px;height:36px}
+.brand-text h1{font-size:18px;font-weight:900;color:var(--red);letter-spacing:2px}
+.brand-text p{font-size:9px;color:var(--muted);letter-spacing:2px;margin-top:1px}
+.header-actions{display:flex;gap:8px}
+.hbtn{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--border);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;position:relative;color:var(--muted)}
+.hbtn:active{transform:scale(0.92)}
+.hbtn.amber{border-color:var(--amber);color:var(--amber)}
+.hbtn.green{border-color:var(--green);color:var(--green)}
+.hbtn.red{border-color:var(--red);color:var(--red)}
+.hbtn.ringing{background:var(--red);color:#fff;border-color:var(--red);animation:shake 0.2s infinite}
+@keyframes shake{0%,100%{transform:rotate(-8deg) scale(1.05)}50%{transform:rotate(8deg) scale(1.05)}}
+.notif-dot{position:absolute;top:1px;right:1px;width:9px;height:9px;border-radius:50%;background:var(--green);border:2px solid var(--bg);display:none}
+.notif-dot.show{display:block}
+
+/* TOAST */
+.toast{position:fixed;top:0;left:50%;transform:translateX(-50%) translateY(-100%);width:100%;max-width:430px;z-index:9000;transition:transform 0.35s cubic-bezier(0.34,1.56,0.64,1);padding:14px 18px 14px;font-weight:700;font-size:13px;display:flex;align-items:center;gap:10px;letter-spacing:0.3px}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.danger{background:linear-gradient(135deg,#8b0000,var(--red))}
+.toast.success{background:linear-gradient(135deg,#064e3b,var(--green))}
+.toast.warning{background:linear-gradient(135deg,#78350f,var(--amber));color:#000}
+.toast-icon{font-size:20px;flex-shrink:0}
+.toast-text{flex:1;line-height:1.3}
+
+/* ALARM RING OVERLAY - shows during 1-min alarm */
+.alarm-ring-overlay{display:none;position:fixed;inset:0;background:rgba(180,0,0,0.95);z-index:8000;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.alarm-ring-overlay.show{display:flex;animation:alarmPulse 0.5s infinite alternate}
+@keyframes alarmPulse{from{background:rgba(150,0,0,0.95)}to{background:rgba(220,0,0,0.98)}}
+.alarm-ring-icon{font-size:80px;animation:iconShake 0.3s infinite}
+@keyframes iconShake{0%,100%{transform:rotate(-15deg) scale(1)}50%{transform:rotate(15deg) scale(1.1)}}
+.alarm-ring-title{font-size:28px;font-weight:900;color:#fff;letter-spacing:2px;text-transform:uppercase;margin:16px 0 8px}
+.alarm-ring-msg{font-size:14px;color:#ffaaaa;line-height:1.6;max-width:300px}
+.alarm-ring-timer{font-size:56px;font-weight:900;color:#fff;margin:16px 0;font-variant-numeric:tabular-nums}
+.alarm-ring-bar{width:260px;height:5px;background:rgba(255,255,255,0.2);border-radius:3px;margin-bottom:24px;overflow:hidden}
+.alarm-ring-bar-fill{height:100%;background:#fff;border-radius:3px;transition:width 1s linear}
+.alarm-snooze{padding:14px 28px;border-radius:14px;border:2px solid rgba(255,255,255,0.3);background:transparent;color:#fff;font-size:16px;font-weight:800;cursor:pointer;margin-bottom:12px;width:260px;letter-spacing:0.5px}
+.alarm-dismiss{padding:14px 28px;border-radius:14px;border:none;background:#fff;color:#cc0000;font-size:16px;font-weight:900;cursor:pointer;width:260px;letter-spacing:0.5px}
+
+/* PAGE CONTENT */
+.page-body{padding:16px}
+
+/* STREAK */
+.streak-card{background:linear-gradient(135deg,#1c0600,#280e00);border:1px solid #ff333322;border-radius:18px;padding:16px;display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.streak-fire{font-size:38px;animation:fireWave 2s ease-in-out infinite}
+@keyframes fireWave{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.08) rotate(3deg)}}
+.streak-info h2{font-size:32px;font-weight:900;color:#ff8c00;line-height:1}
+.streak-info p{font-size:10px;color:#775533;text-transform:uppercase;letter-spacing:1px;margin-top:3px}
+.streak-right{margin-left:auto;text-align:right}
+.streak-right .wk-label{font-size:9px;color:#664422;text-transform:uppercase;letter-spacing:1px}
+.streak-right .wk-val{font-size:24px;font-weight:900;color:var(--amber)}
+
+/* DATE BAR */
+.date-bar-wrap{margin-bottom:14px}
+.date-bar{display:flex;gap:7px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
+.date-bar::-webkit-scrollbar{display:none}
+.dchip{flex-shrink:0;width:48px;padding:8px 4px;border-radius:14px;background:var(--bg3);border:1px solid var(--border);text-align:center;cursor:pointer;transition:all 0.18s;user-select:none}
+.dchip.today{border-color:var(--red)}
+.dchip.sel{background:var(--red);border-color:var(--red);transform:scale(1.06)}
+.dchip .dn{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px}
+.dchip.sel .dn{color:#ffbbbb}
+.dchip .dd{font-size:18px;font-weight:800;color:#aaa;margin-top:1px}
+.dchip.sel .dd{color:#fff}
+.dchip .dot{width:4px;height:4px;border-radius:50%;background:var(--red);margin:5px auto 0;opacity:0}
+.dchip.has .dot{opacity:1}
+.dchip.sel .dot{background:#fff}
+
+/* STATUS PILL */
+.status-pill{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:12px;margin-bottom:12px;font-size:12px;font-weight:600}
+.status-pill.open{background:#06160a;border:1px solid #22c55e33;color:var(--green)}
+.status-pill.locked{background:#160606;border:1px solid #ff333333;color:#ff6666}
+.status-pill.future{background:#06060f;border:1px solid #6366f133;color:#9ca3ff}
+
+/* DEADLINE CARD */
+.deadline-card{background:#160606;border:1px solid #ff333355;border-radius:14px;padding:12px 16px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.deadline-card h4{font-size:12px;color:#ff5555;font-weight:700;letter-spacing:0.3px}
+.deadline-card p{font-size:10px;color:#882222;margin-top:2px}
+.countdown{font-size:26px;font-weight:900;color:var(--red);letter-spacing:2px;font-variant-numeric:tabular-nums}
+.countdown.last-hr{color:#ff0000;animation:cntPulse 0.6s infinite}
+@keyframes cntPulse{0%,100%{opacity:1}50%{opacity:0.5}}
+
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.scard{background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:12px 8px;text-align:center}
+.scard .sv{font-size:28px;font-weight:900}.scard .sl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-top:3px}
+.g{color:var(--green)}.r{color:var(--red)}.a{color:var(--amber)}
+
+/* PROGRESS */
+.prog-wrap{margin-bottom:14px}
+.prog-head{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:7px;text-transform:uppercase;letter-spacing:0.5px}
+.prog-head span:last-child{font-weight:800;color:var(--text)}
+.prog-track{height:7px;background:#111122;border-radius:4px;overflow:hidden}
+.prog-bar{height:100%;background:linear-gradient(90deg,var(--red),var(--red2));border-radius:4px;transition:width 0.45s cubic-bezier(0.34,1.56,0.64,1);min-width:0}
+
+/* MISSED ALERT */
+.missed-card{background:#160606;border:1px solid #ff333344;border-radius:14px;padding:14px 16px;margin-bottom:14px;display:flex;gap:12px;align-items:flex-start}
+.missed-card .ic{font-size:28px;animation:mPulse 0.8s infinite}
+@keyframes mPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+.missed-card h4{font-size:13px;color:#ff4444;font-weight:800;letter-spacing:0.3px}
+.missed-card p{font-size:11px;color:#882222;margin-top:4px;line-height:1.5}
+
+/* SECTION HEADER */
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sec-title{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-weight:800}
+.add-btn{display:flex;align-items:center;gap:5px;background:var(--red);color:#fff;border:none;border-radius:20px;padding:8px 15px;font-size:12px;font-weight:800;cursor:pointer;transition:all 0.15s;letter-spacing:0.3px}
+.add-btn:active{transform:scale(0.95);background:#cc2200}
+
+/* TASK CARDS */
+.task-list{display:flex;flex-direction:column;gap:9px;margin-bottom:16px}
+.tcard{background:var(--bg3);border:1px solid var(--border);border-radius:16px;padding:14px;display:flex;align-items:center;gap:12px;position:relative;overflow:hidden;cursor:pointer;transition:all 0.15s;user-select:none}
+.tcard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3.5px;border-radius:2px 0 0 2px;background:var(--border);transition:background 0.3s}
+.tcard.done::before{background:var(--green)}
+.tcard.missed::before{background:var(--red)}
+.tcard:active:not(.locked-past){transform:scale(0.99);background:#16161f}
+.tchk{width:32px;height:32px;flex-shrink:0;border-radius:50%;border:2px solid var(--border);background:transparent;display:flex;align-items:center;justify-content:center;transition:all 0.2s;font-size:0}
+.tcard.done .tchk{background:var(--green);border-color:var(--green);font-size:14px;color:#fff}
+.tcard.missed .tchk{border-color:#ff333344;font-size:14px;color:#ff333344}
+.tcard.locked-past{cursor:default}
+.tinfo{flex:1;min-width:0}
+.tname{font-size:14px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tcard.missed .tname{color:#663333;text-decoration:line-through;font-weight:500}
+.tcard.done .tname{color:#778888}
+.tmeta{display:flex;align-items:center;gap:6px;margin-top:5px;flex-wrap:wrap}
+.ttime{font-size:10px;color:var(--muted)}
+.tcat{font-size:10px;padding:2px 9px;border-radius:20px;font-weight:800;letter-spacing:0.3px}
+.c-content{background:#0e0e2a;color:#8888ff}
+.c-health{background:#061806;color:#22c55e}
+.c-personal{background:#1a1000;color:#f59e0b}
+.c-work{background:#1a0606;color:#ff7777}
+.thint{font-size:10px;color:#22c55e55;font-style:italic}
+.tend{font-size:14px;color:var(--border);flex-shrink:0}
+.tcard.done .tend{color:#22c55e22}
+.tcard.missed .tend{color:#ff333322}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:40px 16px;color:#2a2a40}
+.empty-state .ei{font-size:44px;margin-bottom:12px;opacity:0.4}
+.empty-state p{font-size:13px;line-height:1.6}
+.empty-state span{color:#ff333444;font-size:12px}
+
+/* CHART */
+.chart-card{background:var(--bg3);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px}
+.chart-card h3{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-weight:800;margin-bottom:16px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:90px}
+.bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%}
+.bar-track{flex:1;width:100%;background:#111122;border-radius:5px;position:relative;overflow:hidden}
+.bar-fill{position:absolute;bottom:0;left:0;right:0;border-radius:5px;transition:height 0.6s cubic-bezier(0.34,1.56,0.64,1)}
+.bar-label{font-size:9px;color:#333355;text-transform:uppercase;letter-spacing:0.3px}
+.bar-pct{font-size:10px;font-weight:700}
+
+/* ALARM BANNER */
+.alarm-banner{background:#12100a;border:1px solid #f59e0b33;border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;cursor:pointer}
+.alarm-banner:active{opacity:0.8}
+.abl{display:flex;align-items:center;gap:10px}
+.abl .ai{font-size:22px}
+.abl h4{font-size:12px;font-weight:800;color:var(--amber)}
+.abl p{font-size:10px;color:#775522;margin-top:2px}
+.abt{font-size:22px;font-weight:900;color:var(--amber);letter-spacing:1px}
+
+/* INSTALL BANNER */
+.install-banner{background:linear-gradient(135deg,#06060f,#0c0c20);border:1px solid #6366f133;border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.install-banner h4{font-size:12px;color:#8888ff;font-weight:800}
+.install-banner p{font-size:10px;color:#3333aa;margin-top:2px}
+.ibtn{padding:8px 14px;border-radius:10px;border:none;background:#6366f1;color:#fff;font-size:12px;font-weight:800;cursor:pointer}
+
+/* NAV */
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--bg);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:8px 0 max(18px,env(safe-area-inset-bottom));z-index:500}
+.nbtn{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9px;color:#333355;text-transform:uppercase;letter-spacing:0.5px;cursor:pointer;background:none;border:none;padding:5px 10px;transition:all 0.15s;font-weight:700;min-width:56px}
+.nbtn.active{color:var(--red)}
+.nbtn svg{width:22px;height:22px;transition:transform 0.15s}
+.nbtn.active svg{transform:scale(1.12)}
+
+/* REWARD */
+.reward-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.96);z-index:7000;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:32px}
+.reward-overlay.show{display:flex;animation:rIn 0.3s ease}
+@keyframes rIn{from{opacity:0;transform:scale(0.95)}to{opacity:1;transform:scale(1)}}
+.re{font-size:88px;animation:rBounce 0.5s ease-in-out infinite alternate;display:block;margin-bottom:8px}
+@keyframes rBounce{0%{transform:scale(1) translateY(0)}100%{transform:scale(1.18) translateY(-12px)}}
+.rt{font-size:28px;font-weight:900;color:var(--amber);text-transform:uppercase;letter-spacing:2px;margin-bottom:8px}
+.rs{font-size:52px;font-weight:900;background:linear-gradient(135deg,#ff8c00,var(--amber));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:4px 0 10px}
+.rm{font-size:14px;color:#667;line-height:1.7;max-width:290px}
+.rcl{margin-top:28px;padding:16px 40px;border-radius:16px;border:none;background:linear-gradient(135deg,#ff8c00,var(--amber));color:#000;font-size:15px;font-weight:900;cursor:pointer;letter-spacing:1px}
+
+/* MODALS */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:6000;align-items:flex-end;justify-content:center}
+.modal-overlay.open{display:flex;animation:mIn 0.2s ease}
+@keyframes mIn{from{opacity:0}to{opacity:1}}
+.modal{background:#0f0f1c;border:1px solid #2a2a40;border-radius:24px 24px 0 0;padding:20px 18px max(32px,env(safe-area-inset-bottom));width:100%;max-width:430px;max-height:90vh;overflow-y:auto}
+.mhandle{width:44px;height:5px;background:#2a2a40;border-radius:3px;margin:0 auto 18px}
+.mtitle{font-size:17px;font-weight:900;color:var(--text);margin-bottom:18px;letter-spacing:0.3px}
+.fgrp{margin-bottom:14px}
+.flabel{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:7px;display:block;font-weight:800}
+.finput{width:100%;background:#08080f;border:1.5px solid #2a2a40;border-radius:12px;padding:13px 14px;color:var(--text);font-size:15px;outline:none;transition:border-color 0.2s;-webkit-appearance:none;font-family:inherit}
+.finput:focus{border-color:var(--red)}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.catgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.catbtn{padding:9px 4px;border-radius:12px;border:1.5px solid var(--border);background:transparent;color:var(--muted);font-size:11px;cursor:pointer;text-align:center;transition:all 0.15s;font-weight:800}
+.catbtn.on{border-color:var(--red);color:var(--red);background:#ff33330d}
+.mactions{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:20px}
+.mbtn-cancel{padding:14px;border-radius:12px;border:1.5px solid #2a2a40;background:transparent;color:var(--muted);font-size:14px;cursor:pointer;font-weight:700}
+.mbtn-save{padding:14px;border-radius:12px;border:none;background:linear-gradient(135deg,#cc2200,var(--red));color:#fff;font-size:14px;cursor:pointer;font-weight:900;letter-spacing:0.3px;transition:all 0.15s}
+.mbtn-save:active{transform:scale(0.98)}
+.mbtn-amber{background:linear-gradient(135deg,#b06000,var(--amber));color:#000}
+.daysgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:8px}
+.daytog{padding:9px 2px;border-radius:10px;border:1.5px solid var(--border);background:transparent;color:var(--muted);font-size:11px;cursor:pointer;text-align:center;transition:all 0.15s;font-weight:800}
+.daytog.on{border-color:var(--amber);color:var(--amber);background:#f59e0b0d}
+
+/* STATS PAGE */
+.statcard{background:var(--bg3);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px}
+.statcard h3{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-weight:800;margin-bottom:14px}
+.bignum{font-size:52px;font-weight:900;line-height:1;margin-bottom:4px}
+.srow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #111122}
+.srow:last-child{border-bottom:none}
+.srow .sl{font-size:13px;color:#778}
+.srow .sv{font-size:14px;font-weight:800}
+.catrow{margin-bottom:10px}
+.catrow:last-child{margin-bottom:0}
+.cathead{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;font-weight:600}
+.cattrack{height:6px;background:#111122;border-radius:3px;overflow:hidden}
+.catfill{height:100%;border-radius:3px;transition:width 0.5s}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.badge{padding:7px 13px;border-radius:20px;font-size:11px;font-weight:800;border:1.5px solid}
+.badge.earned{background:#1a1200;border-color:#f59e0b66;color:var(--amber)}
+.badge.locked{background:#0a0a12;border-color:#2a2a40;color:#2a2a40}
+
+/* MONTH PAGE */
+.mlegend{display:flex;gap:14px;justify-content:center;margin-bottom:14px;flex-wrap:wrap}
+.mlegend .li{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.ldot{width:10px;height:10px;border-radius:50%}
+.monthcard{background:var(--bg3);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px}
+.mheaders{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:6px}
+.mhdr{text-align:center;font-size:9px;color:#333355;font-weight:800;text-transform:uppercase;padding:4px 0}
+.mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.mday{aspect-ratio:1;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.mday.empty{background:transparent}
+.mday.perfect{background:#22c55e18;border:1px solid #22c55e33;color:var(--green)}
+.mday.good{background:#f59e0b18;border:1px solid #f59e0b33;color:var(--amber)}
+.mday.bad{background:#ff333318;border:1px solid #ff333333;color:var(--red)}
+.mday.nodata{background:var(--bg3);border:1px solid var(--border);color:#2a2a40}
+.mday.fut{background:transparent;border:1px solid #1a1a2a;color:#1e1e2e}
+.mday.tod{box-shadow:0 0 0 2.5px var(--red)}
+
+/* SETTINGS PAGE */
+.setcard{background:var(--bg3);border:1px solid var(--border);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.setcard h3{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-weight:800;margin-bottom:14px}
+.setrow{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid #111122}
+.setrow:last-child{border-bottom:none}
+.setinfo h4{font-size:13px;color:var(--text);font-weight:600}
+.setinfo p{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.4}
+.tog{position:relative;width:48px;height:27px;background:#1e1e30;border-radius:14px;cursor:pointer;transition:background 0.3s;border:none;flex-shrink:0}
+.tog.on{background:var(--red)}.tog.on-g{background:var(--green)}
+.tog::after{content:'';position:absolute;top:3.5px;left:3.5px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform 0.3s;box-shadow:0 1px 4px rgba(0,0,0,0.5)}
+.tog.on::after,.tog.on-g::after{transform:translateX(21px)}
+.wbtn{padding:8px 13px;border-radius:9px;border:1.5px solid #2a2a40;background:transparent;color:var(--amber);font-size:13px;font-weight:800;cursor:pointer}
+.dbtn{padding:8px 16px;border-radius:9px;border:1.5px solid var(--red);background:transparent;color:var(--red);font-size:12px;cursor:pointer;font-weight:800}
+.install-steps{background:#06060f;border:1.5px solid #6366f133;border-radius:14px;padding:16px;margin-bottom:12px}
+.install-steps h3{font-size:13px;font-weight:900;color:#8888ff;margin-bottom:14px}
+.istep{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.istep:last-child{margin-bottom:0}
+.istep-num{width:26px;height:26px;border-radius:50%;background:#4444cc;color:#fff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.istep-text{font-size:12px;color:#6666aa;line-height:1.6}
+.istep-text strong{color:#9999ff}
+</style>
+</head>
+<body>
+
+<!-- SPLASH SCREEN -->
+<div class="splash" id="splash">
+  <svg class="splash-logo" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="sg" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#200000"/>
+        <stop offset="100%" stop-color="#080008"/>
+      </radialGradient>
+      <linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ff3333"/>
+        <stop offset="100%" stop-color="#ff6600"/>
+      </linearGradient>
+    </defs>
+    <circle cx="100" cy="100" r="100" fill="url(#sg)"/>
+    <circle cx="100" cy="100" r="88" fill="none" stroke="url(#rg)" stroke-width="3" stroke-dasharray="12 8" opacity="0.5"/>
+    <circle cx="100" cy="100" r="66" fill="none" stroke="url(#rg)" stroke-width="4"/>
+    <circle cx="100" cy="100" r="44" fill="none" stroke="url(#rg)" stroke-width="2" opacity="0.4"/>
+    <line x1="100" y1="20" x2="100" y2="54" stroke="url(#rg)" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="100" y1="146" x2="100" y2="180" stroke="url(#rg)" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="20" y1="100" x2="54" y2="100" stroke="url(#rg)" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="146" y1="100" x2="180" y2="100" stroke="url(#rg)" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="100" cy="100" r="12" fill="url(#rg)"/>
+    <circle cx="100" cy="100" r="5" fill="#fff" opacity="0.9"/>
+  </svg>
+  <div class="splash-title">MissionOS</div>
+  <div class="splash-sub">Daily Discipline System</div>
+  <div class="splash-bar"><div class="splash-fill"></div></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast danger" id="toast">
+  <span class="toast-icon" id="toastIcon">⚠️</span>
+  <span class="toast-text" id="toastMsg"></span>
+</div>
+
+<!-- ALARM RING OVERLAY -->
+<div class="alarm-ring-overlay" id="alarmRing">
+  <div class="alarm-ring-icon" id="arIcon">🚨</div>
+  <div class="alarm-ring-title" id="arTitle">MISSION ALERT</div>
+  <div class="alarm-ring-msg" id="arMsg">Incomplete tasks detected!</div>
+  <div class="alarm-ring-timer" id="arTimer">1:00</div>
+  <div class="alarm-ring-bar"><div class="alarm-ring-bar-fill" id="arBarFill" style="width:100%"></div></div>
+  <button class="alarm-snooze" onclick="snoozeAlarm()">😴 Snooze 10 min</button>
+  <button class="alarm-dismiss" onclick="dismissAlarm()">✅ DISMISS</button>
+</div>
+
+<!-- REWARD -->
+<div class="reward-overlay" id="rwOverlay">
+  <span class="re" id="rwE">🏆</span>
+  <div class="rt" id="rwT">MISSION COMPLETE!</div>
+  <div class="rs" id="rwS">🔥 6</div>
+  <div class="rm" id="rwM">All tasks crushed!</div>
+  <button class="rcl" onclick="closeReward()">DISMISSED 🫡</button>
+</div>
+
+<div class="app">
+<!-- ===== HOME ===== -->
+<div class="page active" id="page-home">
+  <div class="header">
+    <div class="header-brand">
+      <svg class="header-logo" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="hg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#ff3333"/><stop offset="100%" stop-color="#ff6600"/></linearGradient></defs>
+        <circle cx="100" cy="100" r="100" fill="#1a0000"/>
+        <circle cx="100" cy="100" r="72" fill="none" stroke="url(#hg)" stroke-width="5"/>
+        <circle cx="100" cy="100" r="44" fill="none" stroke="url(#hg)" stroke-width="2.5" opacity="0.4"/>
+        <line x1="100" y1="18" x2="100" y2="56" stroke="url(#hg)" stroke-width="4" stroke-linecap="round"/>
+        <line x1="100" y1="144" x2="100" y2="182" stroke="url(#hg)" stroke-width="4" stroke-linecap="round"/>
+        <line x1="18" y1="100" x2="56" y2="100" stroke="url(#hg)" stroke-width="4" stroke-linecap="round"/>
+        <line x1="144" y1="100" x2="182" y2="100" stroke="url(#hg)" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="100" cy="100" r="14" fill="url(#hg)"/>
+        <circle cx="100" cy="100" r="5" fill="#fff" opacity="0.9"/>
+      </svg>
+      <div class="brand-text">
+        <h1>MissionOS</h1>
+        <p id="hDate">Loading...</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="hbtn amber" id="alarmHBtn" onclick="openModal('alarmModal')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19v1m12-1v1M2 7l4-4m12 0l4 4M12 4a8 8 0 1 0 0 16A8 8 0 0 0 12 4z"/><path d="M12 8v4l3 3"/></svg>
+        <div class="notif-dot" id="alarmDot"></div>
+      </button>
+      <button class="hbtn red" id="sirenHBtn" onclick="testSiren()">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="page-body">
+    <!-- Install Banner -->
+    <div class="install-banner" id="installBanner" style="display:none">
+      <div><h4>📲 Install MissionOS App</h4><p>Add to home screen — works offline!</p></div>
+      <button class="ibtn" id="installBtn" onclick="doInstall()">Install</button>
+    </div>
+
+    <!-- Alarm Banner -->
+    <div class="alarm-banner" id="alarmBanner" style="display:none" onclick="openModal('alarmModal')">
+      <div class="abl"><div class="ai">⏰</div><div><h4 id="abTitle">Morning Alarm</h4><p id="abSub">Every day</p></div></div>
+      <div class="abt" id="abTime">07:00 AM</div>
+    </div>
+
+    <!-- Streak -->
+    <div class="streak-card">
+      <div class="streak-fire">🔥</div>
+      <div class="streak-info">
+        <h2 id="streakNum">5</h2>
+        <p>Day Streak</p>
+      </div>
+      <div class="streak-right">
+        <div class="wk-label">This week</div>
+        <div class="wk-val" id="weekAvg">—</div>
+      </div>
+    </div>
+
+    <!-- Date Bar -->
+    <div class="date-bar-wrap">
+      <div class="date-bar" id="dateBar"></div>
+    </div>
+
+    <!-- Status Pill -->
+    <div class="status-pill open" id="statusPill">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+      <span id="statusText">Today is unlocked — check/uncheck freely. Locks at midnight.</span>
+    </div>
+
+    <!-- Deadline Countdown -->
+    <div class="deadline-card" id="dlCard" style="display:none">
+      <div><h4>⚠️ DEADLINE APPROACHING</h4><p id="dlMsg">Complete before midnight!</p></div>
+      <div class="countdown" id="countdown">00:00:00</div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="scard"><div class="sv g" id="cDone">0</div><div class="sl">Done</div></div>
+      <div class="scard"><div class="sv r" id="cMissed">0</div><div class="sl">Missed</div></div>
+      <div class="scard"><div class="sv a" id="cPending">0</div><div class="sl">Pending</div></div>
+    </div>
+
+    <!-- Progress -->
+    <div class="prog-wrap">
+      <div class="prog-head"><span>Mission Progress</span><span id="progPct">0%</span></div>
+      <div class="prog-track"><div class="prog-bar" id="progBar" style="width:0%"></div></div>
+    </div>
+
+    <!-- Missed Alert -->
+    <div class="missed-card" id="missedCard" style="display:none">
+      <div class="ic">🚨</div>
+      <div><h4>INCOMPLETE TASKS DETECTED</h4><p id="missedTxt">Locked forever.</p></div>
+    </div>
+
+    <!-- Tasks Section -->
+    <div class="sec-head">
+      <span class="sec-title" id="secTitle">Today's Missions</span>
+      <button class="add-btn" id="addTaskBtn" onclick="openModal('addModal')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M12 5v14M5 12h14"/></svg>
+        Add Task
+      </button>
+    </div>
+    <div class="task-list" id="taskList"></div>
+
+    <!-- Weekly Chart -->
+    <div class="chart-card">
+      <h3>📊 Weekly Battle Report</h3>
+      <div class="bars" id="barsWrap"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== STATS ===== -->
+<div class="page" id="page-stats">
+  <div class="header"><div class="header-brand"><div class="brand-text"><h1>MissionOS</h1><p>BATTLE STATS</p></div></div></div>
+  <div class="page-body">
+    <div class="statcard">
+      <h3>Overall Performance</h3>
+      <div class="bignum g" id="stTotal">0</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px">tasks completed</div>
+      <div class="srow"><span class="sl">Completion Rate</span><span class="sv g" id="stRate">0%</span></div>
+      <div class="srow"><span class="sl">Current Streak</span><span class="sv a" id="stCur">0 🔥</span></div>
+      <div class="srow"><span class="sl">Total Missed</span><span class="sv r" id="stMissed">0</span></div>
+      <div class="srow"><span class="sl">Perfect Days</span><span class="sv g" id="stPerf">0</span></div>
+    </div>
+    <div class="statcard"><h3>By Category</h3><div id="catBD"></div></div>
+    <div class="statcard"><h3>🏅 Badges</h3><div class="badges" id="bdgWrap"></div></div>
+  </div>
+</div>
+
+<!-- ===== MONTH ===== -->
+<div class="page" id="page-month">
+  <div class="header"><div class="header-brand"><div class="brand-text"><h1>MissionOS</h1><p id="mthLabel">JUNE 2026</p></div></div></div>
+  <div class="page-body">
+    <div class="mlegend">
+      <div class="li"><div class="ldot" style="background:var(--green)"></div>100%</div>
+      <div class="li"><div class="ldot" style="background:var(--amber)"></div>50–99%</div>
+      <div class="li"><div class="ldot" style="background:var(--red)"></div>&lt;50%</div>
+      <div class="li"><div class="ldot" style="background:var(--border)"></div>No data</div>
+    </div>
+    <div class="monthcard">
+      <div class="mheaders" id="mthHdrs"></div>
+      <div class="mgrid" id="mthGrid"></div>
+    </div>
+    <div class="statcard" id="mthSumCard"><h3>Month Summary</h3><div id="mthSum"></div></div>
+  </div>
+</div>
+
+<!-- ===== SETTINGS ===== -->
+<div class="page" id="page-settings">
+  <div class="header"><div class="header-brand"><div class="brand-text"><h1>MissionOS</h1><p>SETTINGS</p></div></div></div>
+  <div class="page-body">
+    <div class="install-steps">
+      <h3>📲 Install as App on Your Phone</h3>
+      <div class="istep"><div class="istep-num">1</div><div class="istep-text"><strong>Android:</strong> Open in Chrome → tap 3-dot menu → "Add to Home Screen" → Install. Done! App icon appears.</div></div>
+      <div class="istep"><div class="istep-num">2</div><div class="istep-text"><strong>iPhone:</strong> Open in Safari → tap Share button (box with arrow) → "Add to Home Screen" → Add.</div></div>
+      <div class="istep"><div class="istep-num">3</div><div class="istep-text"><strong>Share with friends:</strong> Just send the link on WhatsApp. They open it and install same way!</div></div>
+    </div>
+    <div class="setcard">
+      <h3>⏰ Deadline Warning Alarms</h3>
+      <div class="setrow"><div class="setinfo"><h4>Enable Deadline Alerts</h4><p>Siren fires if tasks pending at warning times</p></div><button class="tog on" id="tog-dl" onclick="togSet('dl')"></button></div>
+      <div class="setrow"><div class="setinfo"><h4>1st Warning</h4><p>First alert time</p></div><button class="wbtn" id="w1btn" onclick="openWarnModal(1)">9:00 PM</button></div>
+      <div class="setrow"><div class="setinfo"><h4>2nd Warning</h4><p>Escalated alert</p></div><button class="wbtn" id="w2btn" onclick="openWarnModal(2)">10:00 PM</button></div>
+      <div class="setrow"><div class="setinfo"><h4>Final Warning</h4><p>Last chance</p></div><button class="wbtn" id="w3btn" onclick="openWarnModal(3)">11:00 PM</button></div>
+    </div>
+    <div class="setcard">
+      <h3>🔔 Alarm Settings</h3>
+      <div class="setrow"><div class="setinfo"><h4>1-Minute Alarm</h4><p>Siren plays for full 60 seconds</p></div><button class="tog on-g" id="tog-1m" onclick="togSet('1m')"></button></div>
+      <div class="setrow"><div class="setinfo"><h4>Reward Celebrations</h4><p>Show trophy when all tasks done</p></div><button class="tog on" id="tog-rw" onclick="togSet('rw')"></button></div>
+      <div class="setrow"><div class="setinfo"><h4>Browser Notifications</h4><p>Alerts even when app is minimised</p></div><button class="wbtn" onclick="askNotif()">Enable</button></div>
+    </div>
+    <div class="setcard" style="border-color:#ff333322">
+      <h3 style="color:var(--red)">⚠️ Danger Zone</h3>
+      <div class="setrow"><div class="setinfo"><h4>Reset All Data</h4><p>Erase everything</p></div><button class="dbtn" onclick="if(confirm('Reset everything? Cannot be undone!'))resetAll()">Reset</button></div>
+    </div>
+    <div style="text-align:center;padding:16px 0 4px;color:#2a2a40;font-size:11px;letter-spacing:1px">MissionOS v1.0 • Built for Warriors 🔥</div>
+  </div>
+</div>
+</div>
+
+<!-- NAV -->
+<div class="bottom-nav">
+  <button class="nbtn active" id="nav-home" onclick="goPage('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Today
+  </button>
+  <button class="nbtn" id="nav-stats" onclick="goPage('stats')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    Stats
+  </button>
+  <button class="nbtn" id="nav-month" onclick="goPage('month')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    Month
+  </button>
+  <button class="nbtn" id="nav-settings" onclick="goPage('settings')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    Settings
+  </button>
+</div>
+
+<!-- ADD TASK MODAL -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="mhandle"></div>
+    <div class="mtitle">+ New Mission</div>
+    <div class="fgrp"><label class="flabel">Task Name</label><input class="finput" id="inpName" placeholder="e.g. Upload YouTube video" autocomplete="off"/></div>
+    <div class="frow">
+      <div class="fgrp"><label class="flabel">Alert Time</label><input class="finput" type="time" id="inpTime" value="09:00"/></div>
+      <div class="fgrp"><label class="flabel">Deadline</label><input class="finput" type="time" id="inpDl" value="21:00"/></div>
+    </div>
+    <div class="fgrp"><label class="flabel">Category</label>
+      <div class="catgrid">
+        <button class="catbtn on" data-cat="work" onclick="pickCat(this)">Work</button>
+        <button class="catbtn" data-cat="health" onclick="pickCat(this)">Health</button>
+        <button class="catbtn" data-cat="content" onclick="pickCat(this)">Content</button>
+        <button class="catbtn" data-cat="personal" onclick="pickCat(this)">Personal</button>
+      </div>
+    </div>
+    <div class="fgrp"><label class="flabel">Repeat</label>
+      <select class="finput" id="inpRepeat"><option value="daily">Every Day</option><option value="weekdays">Weekdays Only</option><option value="once">One Time</option></select>
+    </div>
+    <div class="mactions">
+      <button class="mbtn-cancel" onclick="closeModal('addModal')">Cancel</button>
+      <button class="mbtn-save" onclick="saveTask()">🚀 Deploy Mission</button>
+    </div>
+  </div>
+</div>
+
+<!-- ALARM MODAL -->
+<div class="modal-overlay" id="alarmModal">
+  <div class="modal">
+    <div class="mhandle"></div>
+    <div class="mtitle">⏰ Morning Alarm</div>
+    <div class="fgrp"><label class="flabel">Wake-Up Time</label><input class="finput" type="time" id="alInpTime" value="07:00" style="font-size:26px;font-weight:900;color:var(--amber);text-align:center;padding:14px"/></div>
+    <div class="fgrp"><label class="flabel">Active Days</label><div class="daysgrid" id="alDaysGrid"></div></div>
+    <div class="fgrp"><label class="flabel">Alarm Sound</label>
+      <select class="finput" id="alInpSound"><option value="siren">War Siren 🚨</option><option value="beep">Classic Beep</option><option value="escalate">Escalating Alert</option></select>
+    </div>
+    <div class="mactions">
+      <button class="mbtn-cancel" onclick="closeModal('alarmModal')">Cancel</button>
+      <button class="mbtn-save mbtn-amber" onclick="saveAlarm()">Set Alarm 🔔</button>
+    </div>
+  </div>
+</div>
+
+<!-- WARN TIME MODAL -->
+<div class="modal-overlay" id="warnModal">
+  <div class="modal">
+    <div class="mhandle"></div>
+    <div class="mtitle" id="warnMTitle">Set Warning Time</div>
+    <div class="fgrp"><label class="flabel">Time</label><input class="finput" type="time" id="warnInp" style="font-size:24px;font-weight:900;color:var(--amber);text-align:center;padding:14px"/></div>
+    <div class="mactions">
+      <button class="mbtn-cancel" onclick="closeModal('warnModal')">Cancel</button>
+      <button class="mbtn-save mbtn-amber" onclick="saveWarnTime()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== CONSTANTS =====
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const CAT_C={work:'#ff7777',health:'#22c55e',content:'#8888ff',personal:'#f59e0b'};
+
+// ===== STATE =====
+let S = {
+  off:0, cat:'work', streak:5, rewarded:false,
+  alarm:{active:false,time:'07:00',days:[0,1,2,3,4,5,6],sound:'siren'},
+  alDays:[0,1,2,3,4,5,6],
+  warn:{1:{h:21,m:0},2:{h:22,m:0},3:{h:23,m:0}},
+  wFired:{}, editWarn:1,
+  sets:{dl:true,m1:true,rw:true}
+};
+let tasks={}, comps={};
+
+// ===== HELPERS =====
+function key(o=0){const d=new Date();d.setDate(d.getDate()+o);return d.toISOString().split('T')[0]}
+function isPast(o){return o<0}
+function fmt12(t){const[h,m]=t.split(':').map(Number);return(h%12||12)+':'+(m<10?'0'+m:m)+(h>=12?' PM':' AM')}
+
+// ===== INIT =====
+function initData(){
+  const tk=key(0);
+  if(!tasks[tk]) tasks[tk]=[
+    {id:1,name:'Upload YouTube Video',time:'10:00',dl:'21:00',cat:'content',rep:'daily'},
+    {id:2,name:'Post on Facebook Page',time:'12:00',dl:'20:00',cat:'content',rep:'daily'},
+    {id:3,name:'Gym Session',time:'07:00',dl:'09:00',cat:'health',rep:'daily'},
+    {id:4,name:'Work on Showzard',time:'14:00',dl:'18:00',cat:'work',rep:'daily'},
+    {id:5,name:'Study / Self-growth',time:'20:00',dl:'22:00',cat:'personal',rep:'daily'},
+  ];
+  if(!comps[tk]) comps[tk]={};
+  const yk=key(-1),dk=key(-2);
+  if(!tasks[yk]){tasks[yk]=tasks[tk].map(t=>({...t}));comps[yk]={1:true,2:true,3:false,4:true,5:false}}
+  if(!tasks[dk]){tasks[dk]=tasks[tk].map(t=>({...t}));comps[dk]={1:true,2:true,3:true,4:true,5:true}}
+}
+
+// ===== NAVIGATION =====
+function goPage(n){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nbtn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+n).classList.add('active');
+  document.getElementById('nav-'+n).classList.add('active');
+  if(n==='stats') renderStats();
+  if(n==='month') renderMonth();
+}
+
+// ===== DATE BAR =====
+function buildDateBar(){
+  const bar=document.getElementById('dateBar');bar.innerHTML='';
+  const now=new Date();
+  for(let i=-3;i<=3;i++){
+    const d=new Date(now);d.setDate(now.getDate()+i);
+    const k=d.toISOString().split('T')[0];
+    const c=document.createElement('div');
+    c.className='dchip'+(i===0?' today':'')+(i===S.off?' sel':'')+(tasks[k]?' has':'');
+    c.innerHTML=`<div class="dn">${DAYS[d.getDay()]}</div><div class="dd">${d.getDate()}</div><div class="dot"></div>`;
+    c.onclick=()=>{S.off=i;S.rewarded=false;buildDateBar();renderHome()};
+    bar.appendChild(c);
+  }
+}
+
+// ===== RENDER HOME =====
+function renderHome(){
+  const k=key(S.off),locked=isPast(S.off),isT=S.off===0,isFu=S.off>0;
+  const dt=tasks[k]||[],dc=comps[k]||{};
+  const d=new Date();d.setDate(d.getDate()+S.off);
+  document.getElementById('hDate').textContent=d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'}).toUpperCase();
+
+  // Status
+  const sp=document.getElementById('statusPill'),st=document.getElementById('statusText');
+  if(locked){sp.className='status-pill locked';const m=dt.filter(t=>!dc[t.id]).length;st.textContent=`Past day — locked. ${m} task${m!==1?'s':''} missed.`}
+  else if(isT){sp.className='status-pill open';st.textContent='Today unlocked — check/uncheck freely. Locks at midnight.'}
+  else{sp.className='status-pill future';st.textContent='Future day — plan ahead. Cannot complete yet.'}
+  document.getElementById('secTitle').textContent=isT?"Today's Missions":locked?`${Math.abs(S.off)}d Ago (Locked)`:`Day +${S.off} Ahead`;
+  document.getElementById('addTaskBtn').style.display=locked?'none':'flex';
+
+  // Counts
+  const done=dt.filter(t=>dc[t.id]).length,total=dt.length;
+  const missed=locked?dt.filter(t=>!dc[t.id]).length:0,pending=!locked?total-done:0;
+  document.getElementById('cDone').textContent=done;
+  document.getElementById('cMissed').textContent=missed;
+  document.getElementById('cPending').textContent=pending;
+  const pct=total>0?Math.round(done/total*100):0;
+  document.getElementById('progPct').textContent=pct+'%';
+  document.getElementById('progBar').style.width=pct+'%';
+
+  // Missed alert
+  const mc=document.getElementById('missedCard');
+  if(missed>0){mc.style.display='flex';document.getElementById('missedTxt').textContent=`${missed} task${missed>1?'s':''} permanently missed — locked forever.`}
+  else mc.style.display='none';
+
+  // Deadline card
+  const dc2=document.getElementById('dlCard');
+  if(isT&&pending>0){dc2.style.display='flex';document.getElementById('dlMsg').textContent=`${pending} task${pending!==1?'s':''} pending!`}
+  else dc2.style.display='none';
+
+  // Task list
+  const tl=document.getElementById('taskList');tl.innerHTML='';
+  if(!dt.length){
+    tl.innerHTML=`<div class="empty-state"><div class="ei">${locked?'🔒':'🎯'}</div><p>${locked?'No missions recorded.':'No missions yet.'}<br><span>${locked?'':'Tap Add Task above ↑'}</span></p></div>`;
+  } else {
+    dt.forEach(task=>{
+      const isDone=!!dc[task.id],isMissed=locked&&!isDone;
+      const c=document.createElement('div');
+      c.className='tcard'+(isDone?' done':'')+(isMissed?' missed':'')+(locked?' locked-past':'');
+      if(!locked) c.onclick=()=>toggleTask(k,task.id);
+      c.innerHTML=`
+        <div class="tchk">${isDone?'✓':isMissed?'✗':''}</div>
+        <div class="tinfo">
+          <div class="tname">${task.name}</div>
+          <div class="tmeta">
+            <span class="ttime">🕐 ${task.time}</span>
+            <span class="tcat c-${task.cat}">${task.cat.toUpperCase()}</span>
+            ${isDone&&!locked?'<span class="thint">tap to undo</span>':''}
+            ${isMissed?'<span style="font-size:10px;color:#663333;font-weight:700">LOCKED</span>':''}
+          </div>
+        </div>
+        <span class="tend">${locked||isDone?'🔒':'›'}</span>`;
+      tl.appendChild(c);
+    });
+  }
+
+  buildWeekChart();
+  if(isT&&total>0&&done===total&&!S.rewarded&&S.sets.rw){S.rewarded=true;setTimeout(showReward,600)}
+}
+
+function toggleTask(k,id){
+  if(isPast(S.off)) return;
+  if(!comps[k]) comps[k]={};
+  comps[k][id]=!comps[k][id];
+  if(S.off===0) S.rewarded=false;
+  renderHome();
+}
+
+// ===== CHART =====
+function buildWeekChart(){
+  const c=document.getElementById('barsWrap');c.innerHTML='';
+  const now=new Date();let tot=0;
+  for(let i=6;i>=0;i--){
+    const d=new Date(now);d.setDate(now.getDate()-i);
+    const k=d.toISOString().split('T')[0];
+    const dt=tasks[k]||[],dc=comps[k]||{};
+    const done=dt.filter(t=>dc[t.id]).length,total=dt.length||0;
+    const pct=total>0?Math.round(done/total*100):0;
+    tot+=pct;
+    const col=pct>=100?'#22c55e':pct>=50?'#f59e0b':pct>0?'#ff3333':'#1e1e30';
+    const w=document.createElement('div');w.className='bar-wrap';
+    w.innerHTML=`<div class="bar-pct" style="color:${pct>0?col:'#2a2a40'}">${pct}%</div><div class="bar-track"><div class="bar-fill" style="height:${pct}%;background:${col}"></div></div><div class="bar-label">${DAYS[d.getDay()]}</div>`;
+    c.appendChild(w);
+  }
+  document.getElementById('weekAvg').textContent=Math.round(tot/7)+'%';
+}
+
+// ===== ADD TASK =====
+function pickCat(btn){document.querySelectorAll('.catbtn').forEach(b=>b.classList.remove('on'));btn.classList.add('on');S.cat=btn.dataset.cat}
+function openModal(id){document.getElementById(id).classList.add('open');if(id==='addModal')setTimeout(()=>document.getElementById('inpName').focus(),150)}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+function saveTask(){
+  const n=document.getElementById('inpName').value.trim();
+  if(!n){document.getElementById('inpName').focus();return}
+  const k=key(S.off);
+  if(!tasks[k]) tasks[k]=[];
+  tasks[k].push({id:Date.now(),name:n,time:document.getElementById('inpTime').value,dl:document.getElementById('inpDl').value,cat:S.cat,rep:document.getElementById('inpRepeat').value});
+  document.getElementById('inpName').value='';
+  closeModal('addModal');S.rewarded=false;renderHome();
+  toast('✅ Mission deployed: '+n,'success');
+}
+
+// ===== ALARM =====
+function buildAlDaysGrid(){
+  const g=document.getElementById('alDaysGrid');g.innerHTML='';
+  ['S','M','T','W','T','F','S'].forEach((l,i)=>{
+    const b=document.createElement('button');
+    b.className='daytog'+(S.alDays.includes(i)?' on':'');
+    b.textContent=l;b.title=DAYS[i];
+    b.onclick=()=>{if(S.alDays.includes(i))S.alDays=S.alDays.filter(d=>d!==i);else S.alDays.push(i);buildAlDaysGrid()};
+    g.appendChild(b);
+  });
+}
+function saveAlarm(){
+  S.alarm={active:true,time:document.getElementById('alInpTime').value,days:[...S.alDays],sound:document.getElementById('alInpSound').value};
+  closeModal('alarmModal');updateAlarmUI();
+  toast('⏰ Alarm set for '+fmt12(S.alarm.time),'warning');
+}
+function updateAlarmUI(){
+  const a=S.alarm.active;
+  document.getElementById('alarmHBtn').className='hbtn '+(a?'green':'amber');
+  document.getElementById('alarmDot').className='notif-dot'+(a?' show':'');
+  const bn=document.getElementById('alarmBanner');bn.style.display=a?'flex':'none';
+  if(a){
+    document.getElementById('abTime').textContent=fmt12(S.alarm.time);
+    document.getElementById('abSub').textContent=S.alarm.days.length===7?'Every day':S.alarm.days.map(d=>DAYS[d]).join(', ');
+  }
+}
+
+// ===== WARN TIMES =====
+function openWarnModal(n){
+  S.editWarn=n;
+  const w=S.warn[n];
+  document.getElementById('warnInp').value=`${w.h.toString().padStart(2,'0')}:${w.m.toString().padStart(2,'0')}`;
+  document.getElementById('warnMTitle').textContent=`Warning ${n} Time`;
+  openModal('warnModal');
+}
+function saveWarnTime(){
+  const[h,m]=document.getElementById('warnInp').value.split(':').map(Number);
+  S.warn[S.editWarn]={h,m};
+  document.getElementById(`w${S.editWarn}btn`).textContent=fmt12(`${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}`);
+  closeModal('warnModal');toast('Warning '+S.editWarn+' set to '+fmt12(document.getElementById('warnInp').value),'warning');
+}
+
+// ===== SETTINGS =====
+function togSet(k){
+  const map={dl:'dl',m1:'m1',rw:'rw'};
+  S.sets[k]=!S.sets[k];
+  const el=document.getElementById('tog-'+k);
+  if(k==='m1') el.className='tog'+(S.sets[k]?' on-g':'');
+  else el.className='tog'+(S.sets[k]?' on':'');
+}
+function resetAll(){tasks={};comps={};S.streak=0;S.rewarded=false;S.wFired={};initData();buildDateBar();renderHome();toast('All data reset','danger')}
+function askNotif(){
+  if(!('Notification' in window)){toast('Notifications not supported','danger');return}
+  Notification.requestPermission().then(p=>toast(p==='granted'?'✅ Notifications enabled!':'Please allow in browser settings',p==='granted'?'success':'warning'));
+}
+
+// ===== TOAST =====
+function toast(msg,type='danger',icon=''){
+  const icons={danger:'⚠️',success:'✅',warning:'🚨'};
+  const el=document.getElementById('toast');
+  document.getElementById('toastIcon').textContent=icon||icons[type];
+  document.getElementById('toastMsg').textContent=msg;
+  el.className='toast '+type+' show';
+  clearTimeout(el._t);el._t=setTimeout(()=>el.className='toast '+type,5000);
+}
+
+// ===== SOUND ENGINE — 1 MINUTE =====
+let alarmCtx=null,alarmGain=null,alarmOsc=null,alarmEndTime=0;
+
+function playOneMiniute(type,onEnd){
+  stopSound();
+  try{
+    alarmCtx=new(window.AudioContext||window.webkitAudioContext)();
+    alarmGain=alarmCtx.createGain();alarmGain.connect(alarmCtx.destination);
+    alarmGain.gain.setValueAtTime(0.4,alarmCtx.currentTime);
+    const s=alarmCtx.currentTime,dur=60;
+    alarmEndTime=Date.now()+dur*1000;
+
+    if(type==='siren'||type==='warning'){
+      // War siren: repeating rise-fall for 60 seconds
+      const cycles=Math.floor(dur/0.6);
+      for(let i=0;i<cycles;i++){
+        const t=s+i*0.6;
+        alarmOsc=alarmCtx.createOscillator();
+        alarmOsc.type='sawtooth';
+        alarmOsc.connect(alarmGain);
+        alarmOsc.frequency.setValueAtTime(260,t);
+        alarmOsc.frequency.linearRampToValueAtTime(980,t+0.3);
+        alarmOsc.frequency.linearRampToValueAtTime(260,t+0.6);
+        alarmOsc.start(t);alarmOsc.stop(t+0.62);
+      }
+    } else if(type==='beep'){
+      for(let i=0;i<Math.floor(dur/0.5);i++){
+        const o=alarmCtx.createOscillator();o.type='square';
+        o.connect(alarmGain);o.frequency.setValueAtTime(880,s+i*0.5);
+        alarmGain.gain.setValueAtTime(0.3,s+i*0.5);
+        alarmGain.gain.setValueAtTime(0,s+i*0.5+0.25);
+        o.start(s+i*0.5);o.stop(s+i*0.5+0.26);
+      }
+    } else {
+      // Escalating
+      const o=alarmCtx.createOscillator();o.type='sawtooth';o.connect(alarmGain);
+      o.frequency.setValueAtTime(200,s);o.frequency.linearRampToValueAtTime(1400,s+dur);
+      alarmGain.gain.setValueAtTime(0.1,s);alarmGain.gain.linearRampToValueAtTime(0.5,s+dur);
+      o.start(s);o.stop(s+dur);
+    }
+    if(onEnd) setTimeout(onEnd,dur*1000);
+  }catch(e){if(onEnd)setTimeout(onEnd,1000)}
+}
+
+function playShortSound(type){
+  try{
+    const ctx=new(window.AudioContext||window.webkitAudioContext)();
+    const g=ctx.createGain();g.connect(ctx.destination);g.gain.setValueAtTime(0.35,ctx.currentTime);
+    const s=ctx.currentTime;
+    if(type==='reward'){
+      const o=ctx.createOscillator();o.type='sine';o.connect(g);
+      [523,659,784,1047,1319].forEach((f,i)=>{o.frequency.setValueAtTime(f,s+i*0.1);g.gain.setValueAtTime(0.3,s+i*0.1);g.gain.setValueAtTime(0.08,s+0.08+i*0.1)});
+      o.start(s);o.stop(s+0.7);
+    }
+  }catch(e){}
+}
+
+function stopSound(){
+  if(alarmCtx){try{alarmCtx.close()}catch(e){}alarmCtx=null}
+}
+
+// ===== ALARM RING SYSTEM =====
+let arInterval=null,arRemain=60;
+
+function triggerAlarmRing(icon,title,msg,type){
+  const overlay=document.getElementById('alarmRing');
+  document.getElementById('arIcon').textContent=icon;
+  document.getElementById('arTitle').textContent=title;
+  document.getElementById('arMsg').textContent=msg;
+  arRemain=60;
+  overlay.classList.add('show');
+  updateArTimer();
+  arInterval=setInterval(()=>{
+    arRemain--;
+    updateArTimer();
+    if(arRemain<=0) dismissAlarm();
+  },1000);
+  playOneMiniute(type||'siren');
+  if(Notification.permission==='granted') new Notification('🚨 '+title,{body:msg,icon:'icon-192.png'});
+}
+
+function updateArTimer(){
+  document.getElementById('arTimer').textContent=arRemain+':'+' sec'[arRemain===1?'':''];
+  document.getElementById('arTimer').textContent=(arRemain<10?'0':'')+arRemain+' sec';
+  document.getElementById('arBarFill').style.width=(arRemain/60*100)+'%';
+}
+
+function dismissAlarm(){
+  clearInterval(arInterval);arInterval=null;
+  stopSound();
+  document.getElementById('alarmRing').classList.remove('show');
+}
+
+function snoozeAlarm(){
+  dismissAlarm();
+  toast('😴 Snoozed for 10 minutes','warning');
+  setTimeout(()=>{
+    const k=key(0);const dt=tasks[k]||[],dc=comps[k]||{};
+    const pend=dt.filter(t=>!dc[t.id]).length;
+    if(pend>0) triggerAlarmRing('🚨','SNOOZE OVER!',pend+' task(s) still incomplete!','siren');
+  },600000);
+}
+
+function testSiren(){
+  document.getElementById('sirenHBtn').classList.add('ringing');
+  setTimeout(()=>document.getElementById('sirenHBtn').classList.remove('ringing'),60000);
+  triggerAlarmRing('🚨','TEST ALARM','This is a full 60-second test siren!','siren');
+}
+
+// ===== ALARM CHECKS (every 5 seconds) =====
+function checkAlarms(){
+  const now=new Date();
+  const H=now.getHours(),M=now.getMinutes(),dow=now.getDay();
+  if(H===0&&M===0) S.wFired={};
+
+  // Morning alarm
+  if(S.alarm.active){
+    const[ah,am]=S.alarm.time.split(':').map(Number);
+    const mk='morning';
+    if(H===ah&&M===am&&!S.wFired[mk]&&S.alarm.days.includes(dow)){
+      S.wFired[mk]=true;
+      triggerAlarmRing('⏰','WAKE UP SOLDIER!','Morning alarm — '+fmt12(S.alarm.time)+'. Time to start your missions!',S.alarm.sound);
+    }
+  }
+
+  // Deadline warnings
+  if(S.sets.dl){
+    const k=key(0);const dt=tasks[k]||[],dc=comps[k]||{};
+    const pend=dt.filter(t=>!dc[t.id]).length;
+    if(pend>0){
+      [1,2,3].forEach(n=>{
+        const w=S.warn[n];const wk='w'+n;
+        if(H===w.h&&M===w.m&&!S.wFired[wk]){
+          S.wFired[wk]=true;
+          const urgency=['','⚠️ WARNING','🚨 ALERT','🔴 FINAL WARNING'][n];
+          const left=['','3 hours','2 hours','1 hour'][n];
+          triggerAlarmRing(['','⚠️','🚨','🔴'][n],urgency,`${pend} task${pend>1?'s':''} still incomplete! ${left} until midnight!`,'siren');
+        }
+      });
+    }
+  }
+}
+
+// ===== COUNTDOWN =====
+function updateCountdown(){
+  if(document.getElementById('dlCard').style.display==='none') return;
+  const now=new Date(),mid=new Date();mid.setHours(23,59,59,999);
+  const diff=mid-now;
+  const h=Math.floor(diff/3600000),m=Math.floor(diff%3600000/60000),s=Math.floor(diff%60000/1000);
+  const el=document.getElementById('countdown');
+  el.textContent=`${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+  el.className='countdown'+(h===0?' last-hr':'');
+}
+
+// ===== REWARD =====
+function showReward(){
+  S.streak++;document.getElementById('streakNum').textContent=S.streak;
+  const msgs=[{e:'🏆',t:'MISSION COMPLETE!',m:"All tasks crushed! You're unstoppable!"},{e:'⚡',t:'PERFECT DAY!',m:'100% completion! Pure discipline!'},{e:'🎯',t:'BULLSEYE!',m:'Every mission executed. Warrior!'},{e:'🔥',t:'ON FIRE!',m:'Nothing can stop you!'}];
+  const r=msgs[Math.floor(Math.random()*msgs.length)];
+  document.getElementById('rwE').textContent=r.e;
+  document.getElementById('rwT').textContent=r.t;
+  document.getElementById('rwM').textContent=r.m;
+  document.getElementById('rwS').textContent='🔥 '+S.streak+' day streak';
+  document.getElementById('rwOverlay').classList.add('show');
+  playShortSound('reward');
+}
+function closeReward(){document.getElementById('rwOverlay').classList.remove('show')}
+
+// ===== STATS PAGE =====
+function renderStats(){
+  const allK=Object.keys(tasks);let td=0,tt=0,tm=0,pf=0;
+  const cd={work:[0,0],health:[0,0],content:[0,0],personal:[0,0]};
+  allK.forEach(k=>{
+    const dt=tasks[k]||[],dc=comps[k]||{};
+    const done=dt.filter(t=>dc[t.id]).length;
+    td+=done;tt+=dt.length;tm+=dt.filter(t=>!dc[t.id]).length;
+    if(done===dt.length&&dt.length>0) pf++;
+    dt.forEach(t=>{if(cd[t.cat]){cd[t.cat][1]++;if(dc[t.id])cd[t.cat][0]++}});
+  });
+  const rate=tt>0?Math.round(td/tt*100):0;
+  document.getElementById('stTotal').textContent=td;
+  document.getElementById('stRate').textContent=rate+'%';
+  document.getElementById('stCur').textContent=S.streak+' 🔥';
+  document.getElementById('stMissed').textContent=tm;
+  document.getElementById('stPerf').textContent=pf;
+  const cb=document.getElementById('catBD');cb.innerHTML='';
+  Object.entries(cd).forEach(([cat,[done,tot]])=>{
+    const pct=tot>0?Math.round(done/tot*100):0;
+    const el=document.createElement('div');el.className='catrow';
+    el.innerHTML=`<div class="cathead"><span style="color:${CAT_C[cat]};font-weight:800">${cat.charAt(0).toUpperCase()+cat.slice(1)}</span><span style="color:var(--muted)">${done}/${tot} (${pct}%)</span></div><div class="cattrack"><div class="catfill" style="width:${pct}%;background:${CAT_C[cat]}"></div></div>`;
+    cb.appendChild(el);
+  });
+  const bdgs=[{l:'⚔️ First Blood',e:td>=1},{l:'🎯 Perfect Day',e:pf>=1},{l:'🔥 3-Day Streak',e:S.streak>=3},{l:'⚡ Week Warrior',e:S.streak>=7},{l:'🏆 Month Legend',e:S.streak>=30},{l:'💪 25 Tasks',e:td>=25},{l:'🌟 50 Tasks',e:td>=50},{l:'👑 100 Tasks',e:td>=100}];
+  const bw=document.getElementById('bdgWrap');bw.innerHTML='';
+  bdgs.forEach(b=>{const el=document.createElement('div');el.className='badge '+(b.e?'earned':'locked');el.textContent=b.e?b.l:'🔒 '+b.l.slice(b.l.indexOf(' ')+1);bw.appendChild(el)});
+}
+
+// ===== MONTH PAGE =====
+function renderMonth(){
+  const now=new Date(),yr=now.getFullYear(),mo=now.getMonth();
+  document.getElementById('mthLabel').textContent=MONTHS[mo].toUpperCase()+' '+yr;
+  document.getElementById('mthHdrs').innerHTML=['S','M','T','W','T','F','S'].map(d=>`<div class="mhdr">${d}</div>`).join('');
+  const first=new Date(yr,mo,1).getDay(),dim=new Date(yr,mo+1,0).getDate();
+  const g=document.getElementById('mthGrid');g.innerHTML='';
+  for(let i=0;i<first;i++){const el=document.createElement('div');el.className='mday empty';g.appendChild(el)}
+  let pf=0,gd=0,bd=0;
+  for(let d=1;d<=dim;d++){
+    const dt2=new Date(yr,mo,d),k=dt2.toISOString().split('T')[0],todK=key(0),isT2=k===todK,isFu2=dt2>now&&!isT2;
+    const el=document.createElement('div');
+    if(isFu2){el.className='mday fut';}
+    else{const dt=tasks[k]||[],dc=comps[k]||{};const done=dt.filter(t=>dc[t.id]).length,tot=dt.length;if(tot===0){el.className='mday nodata'}else{const pct=Math.round(done/tot*100);if(pct===100){el.className='mday perfect';pf++}else if(pct>=50){el.className='mday good';gd++}else{el.className='mday bad';bd++}}}
+    if(isT2) el.className+=' tod';
+    el.textContent=d;g.appendChild(el);
+  }
+  const sm=document.getElementById('mthSum');sm.innerHTML='';
+  [{l:'Perfect (100%)',v:pf,c:'var(--green)'},{l:'Partial (50-99%)',v:gd,c:'var(--amber)'},{l:'Missed (<50%)',v:bd,c:'var(--red)'}].forEach(s=>{
+    const r=document.createElement('div');r.className='srow';
+    r.innerHTML=`<span class="sl">${s.l}</span><span class="sv" style="color:${s.c}">${s.v}</span>`;sm.appendChild(r)});
+}
+
+// ===== PWA INSTALL =====
+let dP=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dP=e;document.getElementById('installBanner').style.display='flex'});
+window.addEventListener('appinstalled',()=>{document.getElementById('installBanner').style.display='none';toast('✅ MissionOS installed!','success')});
+function doInstall(){if(dP){dP.prompt();dP.userChoice.then(()=>dP=null)}else toast('Open in Chrome/Safari → Add to Home Screen','warning')}
+
+// ===== SERVICE WORKER =====
+if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+// ===== ALARM MODAL INIT =====
+function initAlarmModal(){
+  S.alDays=[...S.alarm.days];
+  document.getElementById('alInpTime').value=S.alarm.time;
+  buildAlDaysGrid();
+}
+document.getElementById('alarmModal').addEventListener('click',function(e){if(e.target===this)closeModal('alarmModal')});
+document.getElementById('addModal').addEventListener('click',function(e){if(e.target===this)closeModal('addModal')});
+document.getElementById('warnModal').addEventListener('click',function(e){if(e.target===this)closeModal('warnModal')});
+document.getElementById('alarmHBtn').onclick=function(){initAlarmModal();openModal('alarmModal')};
+
+// ===== START =====
+initData();
+buildDateBar();
+renderHome();
+updateAlarmUI();
+setInterval(checkAlarms,5000);
+setInterval(updateCountdown,1000);
+updateCountdown();
+
+// Splash screen
+setTimeout(()=>{
+  document.getElementById('splash').classList.add('hide');
+  setTimeout(()=>document.getElementById('splash').remove(),600);
+},1500);
+</script>
+</body>
+</html>

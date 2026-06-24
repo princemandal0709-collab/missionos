@@ -1,0 +1,20 @@
+{
+  "name": "MissionOS — Daily Discipline",
+  "short_name": "MissionOS",
+  "description": "Military-grade daily task tracker with war siren alarms. Build unbreakable discipline.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0a0a0f",
+  "theme_color": "#ff4444",
+  "orientation": "portrait-primary",
+  "scope": "./",
+  "icons": [
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"maskable"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ],
+  "categories": ["productivity","lifestyle"],
+  "lang": "en",
+  "dir": "ltr"
+}
